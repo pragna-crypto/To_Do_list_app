@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="row fade-in">
+    <!-- Back -->
+    <div class="col-12 mb-3">
+        <a href="{% url 'task_list' %}" class="text-primary text-decoration-none fs-13">
+            <i class="bi bi-arrow-left"></i> Back to Tasks
+        </a>
+    </div>
+
+    <!-- Main Detail Card -->
+    <div class="col-12 col-lg-8">
+        <div class="glass-card p-4 p-lg-5 mb-3">
+            <!-- Header -->
+            <div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="badge-priority badge-{{ task.priority }}">
+                            <span class="priority-indicator {{ task.priority }}"></span>
+                            {{ task.get_priority_display }}
+                        </span>
+                        <span class="badge-status badge-{{ task.status }}" id="detailStatusBadge" data-task-id="{{ task.pk }}">
+                            {{ task.get_status_display }}
+                        </span>
+                        {% if task.is_favourite %}
+                        <span class="text-warning fs-16" title="Favourite"><i class="bi bi-star-fill"></i></span>
+                        {% endif %}
+                        {% if task.is_overdue %}
+                        <span class="badge-overdue"><i class="bi bi-exclamation-triangle-fill"></i> Overdue</span>
+                        {% endif %}
+                    </div>
+                    <h1 class="fs-28 fw-700 text-light mb-0">{{ task.title }}</h1>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn-glass py-2 px-3 fs-13"
+                            data-action="toggle-favourite" data-task-id="{{ task.pk }}"
+                            id="favBtn">
+                        <i class="bi {% if task.is_favourite %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                        {% if task.is_favourite %}Unfavourite{% else %}Favourite{% endif %}
+                    </button>
+                    <a href="{% url 'task_edit' task.pk %}" class="btn-gradient py-2 px-3 fs-13">
+                        <i class="bi bi-pencil-fill"></i> Edit
+                    </a>
+                    <a href="{% url 'task_delete' task.pk %}" class="btn-glass py-2 px-3 fs-13 text-danger border-danger">
+                        <i class="bi bi-trash-fill"></i> Delete
+                    </a>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fs-12 text-muted">Progress</span>
+                    <span class="fs-12 fw-600 text-primary" id="progressPct">{{ task.completion_percentage }}%</span>
+                </div>
+                <div class="progress-glass">
+                    <div class="progress-bar task-progress" id="progressBar" data-task-id="{{ task.pk }}" data-progress="{{ task.completion_percentage }}"></div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            {% if task.description %}
+            <div class="mb-4">
+                <h6 class="fs-12 fw-600 text-muted text-uppercase tracking-wide mb-2">Description</h6>
+                <p class="fs-14 text-light leading-relaxed">{{ task.description|linebreaks }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Tags -->
+            {% if task.tag_list %}
+            <div class="mb-4">
+                <h6 class="fs-12 fw-600 text-muted text-uppercase tracking-wide mb-2">Tags</h6>
+                {% for tag in task.tag_list %}
+                <span class="tag">#{{ tag }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Mark as Complete/Pending Button -->
+            <div class="mt-4 pt-3 border-top-subtle">
+                <button class="btn-gradient fs-14" data-action="toggle-status" data-task-id="{{ task.pk }}" id="toggleBtn">
+                    <i class="bi {% if task.status == 'completed' %}bi-arrow-counterclockwise{% else %}bi-check-lg{% endif %}"></i>
+                    {% if task.status == 'completed' %}Mark as Pending{% else %}Mark as Complete{% endif %}
+                </button>
+                {% if not task.is_archived %}
+                <button class="btn-glass ms-2 fs-14" data-action="archive" data-task-id="{{ task.pk }}">
+                    <i class="bi bi-archive-fill"></i> Archive
+                </button>
+                {% else %}
+                <button class="btn-glass ms-2 fs-14" data-action="restore" data-task-id="{{ task.pk }}">
+                    <i class="bi bi-arrow-counterclockwise"></i> Restore
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Info -->
+    <div class="col-12 col-lg-4">
+        <!-- Task Info Card -->
+        <div class="glass-card p-4 mb-3">
+            <h6 class="fs-13 fw-600 text-muted text-uppercase tracking-wide mb-3">Task Details</h6>
+
+            <div class="mb-3">
+                <div class="fs-11 text-muted mb-1">CATEGORY</div>
+                {% if task.category %}
+                <span class="category-dot" data-bg="{{ task.category.color }}"></span>
+                <span class="fs-14 text-light">{{ task.category.name }}</span>
+                {% else %}
+                <span class="fs-14 text-muted">No category</span>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <div class="fs-11 text-muted mb-1">CREATED</div>
+                <span class="fs-14 text-light">{{ task.created_at|date:"d M Y, H:i" }}</span>
+            </div>
+
+            <div class="mb-3">
+                <div class="fs-11 text-muted mb-1">LAST UPDATED</div>
+                <span class="fs-14 text-light">{{ task.updated_at|date:"d M Y, H:i" }}</span>
+            </div>
+
+            {% if task.due_date %}
+            <div class="mb-3">
+                <div class="fs-11 text-muted mb-1">DUE DATE</div>
+                <span class="fs-14 text-light">{{ task.due_date|date:"d M Y, H:i" }}</span>
+            </div>
+            {% if task.status != 'completed' %}
+            <div>
+                <div class="fs-11 text-muted mb-1">COUNTDOWN</div>
+                <span data-due-date="{{ task.due_date|date:'c' }}"></span>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        <!-- Quick Edit Status -->
+        <div class="glass-card p-4">
+            <h6 class="fs-13 fw-600 text-muted text-uppercase tracking-wide mb-2">Quick Status</h6>
+            <div class="d-flex flex-column gap-2">
+                {% for value, label in task.STATUS_CHOICES %}
+                <div class="d-flex align-items-center gap-2 fs-14 {% if task.status == value %}text-primary fw-600{% else %}text-muted{% endif %}">
+                    <i class="bi {% if task.status == value %}bi-check-circle-fill{% else %}bi-circle{% endif %} fs-16"></i>
+                    {{ label }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-12 col-lg-8 col-xl-7">
+
+        <!-- Breadcrumb -->
+        <nav style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+            <a href="{% url 'task_list' %}" style="color:var(--primary);text-decoration:none;">Tasks</a>
+            <span style="margin:0 8px;">›</span>
+            <span>{{ form_title }}</span>
+        </nav>
+
+        <div class="glass-card p-4 p-lg-5">
+            <h2 style="font-size:22px;font-weight:700;color:var(--text-light);margin-bottom:6px;">
+                {% if task %}<i class="bi bi-pencil-fill" style="color:var(--primary);"></i>{% else %}<i class="bi bi-plus-circle-fill" style="color:var(--primary);"></i>{% endif %}
+                {{ form_title }}
+            </h2>
+            <p style="font-size:14px;color:var(--text-muted);margin-bottom:28px;">
+                {% if task %}Update task details below.{% else %}Fill in the details to create a new task.{% endif %}
+            </p>
+
+            <form method="post" data-loading>
+                {% csrf_token %}
+
+                <div class="row g-3">
+                    <!-- Title -->
+                    <div class="col-12">
+                        <label class="form-label"><i class="bi bi-type"></i> Task Title *</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                        <div class="mt-1" style="font-size:12px;color:var(--danger);">{{ form.title.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-12">
+                        <label class="form-label"><i class="bi bi-text-paragraph"></i> Description</label>
+                        {{ form.description }}
+                    </div>
+
+                    <!-- Category & Priority -->
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="bi bi-folder-fill"></i> Category</label>
+                        {{ form.category }}
+                        <div class="mt-1">
+                            <a href="{% url 'category_create' %}" style="font-size:12px;color:var(--primary);">+ Create new category</a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="bi bi-flag-fill"></i> Priority</label>
+                        {{ form.priority }}
+                    </div>
+
+                    <!-- Status & Due Date -->
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="bi bi-activity"></i> Status</label>
+                        {{ form.status }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="bi bi-calendar-event-fill"></i> Due Date & Time</label>
+                        {{ form.due_date }}
+                    </div>
+
+                    <!-- Tags -->
+                    <div class="col-12">
+                        <label class="form-label"><i class="bi bi-tags-fill"></i> Tags</label>
+                        {{ form.tags }}
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+                            Separate tags with commas: <em>work, design, urgent</em>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Priority Preview -->
+                <div class="mt-4 p-3 glass-card" style="border-radius:var(--radius-sm);">
+                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Preview</div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span id="priorityPreview" class="badge-priority badge-medium">Medium Priority</span>
+                        <span id="statusPreview" class="badge-status badge-pending">Pending</span>
+                        <span id="tagsPreview"></span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-3 mt-4 flex-wrap">
+                    <button type="submit" class="btn-gradient">
+                        <i class="bi bi-check-lg"></i> {{ submit_text }}
+                    </button>
+                    <a href="{% if task %}{% url 'task_detail' task.pk %}{% else %}{% url 'task_list' %}{% endif %}" class="btn-glass">
+                        <i class="bi bi-x-lg"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Live preview updates
+const prioritySelect = document.querySelector('[name="priority"]');
+const statusSelect = document.querySelector('[name="status"]');
+const tagsInput = document.querySelector('[name="tags"]');
+
+function updatePreview() {
+    if (prioritySelect) {
+        const pv = document.getElementById('priorityPreview');
+        if (pv) {
+            pv.className = `badge-priority badge-${prioritySelect.value}`;
+            pv.textContent = prioritySelect.options[prioritySelect.selectedIndex]?.text + ' Priority';
+        }
+    }
+    if (statusSelect) {
+        const sv = document.getElementById('statusPreview');
+        if (sv) {
+            sv.className = `badge-status badge-${statusSelect.value}`;
+            sv.textContent = statusSelect.options[statusSelect.selectedIndex]?.text;
+        }
+    }
+    if (tagsInput) {
+        const tp = document.getElementById('tagsPreview');
+        if (tp) {
+            const tags = tagsInput.value.split(',').map(t => t.trim()).filter(Boolean);
+            tp.innerHTML = tags.map(t => `<span class="tag">#${t}</span>`).join('');
+        }
+    }
+}
+
+prioritySelect?.addEventListener('change', updatePreview);
+statusSelect?.addEventListener('change', updatePreview);
+tagsInput?.addEventListener('input', updatePreview);
+updatePreview();
+</script>
+{% endblock %}

@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- ══ Page Header ══ -->
+<div class="page-header fade-in">
+    <div>
+        <h1 class="page-header-title">
+            👋 Welcome back, {{ user.first_name|default:user.username }}!
+        </h1>
+        <p class="page-header-subtitle">Here's what's happening with your tasks today.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'export_csv' %}" class="btn-glass">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+        <a href="{% url 'task_create' %}" class="btn-gradient">
+            <i class="bi bi-plus-lg"></i> New Task
+        </a>
+    </div>
+</div>
+
+<!-- ══ Stats Cards ══ -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card stat-card-primary fade-in-up">
+            <div class="stat-icon"><i class="bi bi-list-check"></i></div>
+            <div class="stat-value" data-counter="{{ total }}">0</div>
+            <div class="stat-label">Total Tasks</div>
+            <div class="stat-trend"><i class="bi bi-arrow-up-right"></i> All active tasks</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card stat-card-success">
+            <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="stat-value" data-counter="{{ completed }}">0</div>
+            <div class="stat-label">Completed</div>
+            <div class="stat-trend"><i class="bi bi-trophy"></i> {{ completion_pct }}% completion rate</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card stat-card-warning">
+            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-value" data-counter="{{ pending }}">0</div>
+            <div class="stat-label">Pending</div>
+            <div class="stat-trend"><i class="bi bi-clock"></i> Needs attention</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card stat-card-danger">
+            <div class="stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="stat-value" data-counter="{{ overdue }}">0</div>
+            <div class="stat-label">Overdue</div>
+            <div class="stat-trend"><i class="bi bi-arrow-down-right"></i> Past due date</div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ Progress Rows ══ -->
+<div class="row g-3 mb-4">
+    <!-- Today's Tasks -->
+    <div class="col-6 col-lg-3">
+        <div class="glass-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fs-13 fw-600 text-muted">Today's Tasks</span>
+                <i class="bi bi-sun-fill text-warning"></i>
+            </div>
+            <div class="fs-28 fw-700 text-light">{{ today_tasks }}</div>
+            <a href="{% url 'today_tasks' %}" class="fs-12 text-primary">View all →</a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="glass-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fs-13 fw-600 text-muted">In Progress</span>
+                <i class="bi bi-activity text-info"></i>
+            </div>
+            <div class="fs-28 fw-700 text-light">{{ in_progress }}</div>
+            <span class="fs-12 text-muted">Active tasks</span>
+        </div>
+    </div>
+    <!-- Weekly Progress -->
+    <div class="col-md-6 col-lg-3">
+        <div class="glass-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fs-13 fw-600 text-muted">Weekly Progress</span>
+                <span class="fs-13 fw-700 text-primary">{{ weekly_pct }}%</span>
+            </div>
+            <div class="progress-glass mb-1">
+                <div class="progress-bar" data-progress="{{ weekly_pct }}"></div>
+            </div>
+            <span class="fs-12 text-muted">{{ weekly_done }}/{{ weekly_total }} tasks</span>
+        </div>
+    </div>
+    <!-- Monthly Progress -->
+    <div class="col-md-6 col-lg-3">
+        <div class="glass-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fs-13 fw-600 text-muted">Monthly Progress</span>
+                <span class="fs-13 fw-700 text-success">{{ monthly_pct }}%</span>
+            </div>
+            <div class="progress-glass mb-1">
+                <div class="progress-bar bg-success-gradient" data-progress="{{ monthly_pct }}"></div>
+            </div>
+            <span class="fs-12 text-muted">{{ monthly_done }}/{{ monthly_total }} tasks</span>
+        </div>
+    </div>
+</div>
+
+<!-- ══ Charts Row ══ -->
+<div class="row g-3 mb-4">
+    <!-- Line Chart: Weekly Trend -->
+    <div class="col-lg-7">
+        <div class="glass-card chart-container">
+            <div class="chart-title">
+                <i class="bi bi-graph-up text-primary"></i> Weekly Activity Trend
+            </div>
+            <canvas id="lineChart" height="140"></canvas>
+        </div>
+    </div>
+    <!-- Pie Chart: Status Distribution -->
+    <div class="col-lg-5">
+        <div class="glass-card chart-container">
+            <div class="chart-title">
+                <i class="bi bi-pie-chart-fill text-secondary"></i> Task Status
+            </div>
+            <canvas id="pieChart" height="180"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Bar Chart: Priority -->
+    <div class="col-lg-5">
+        <div class="glass-card chart-container">
+            <div class="chart-title">
+                <i class="bi bi-bar-chart-fill text-info"></i> Priority Distribution
+            </div>
+            <canvas id="barChart" height="200"></canvas>
+        </div>
+    </div>
+    <!-- Category Stats -->
+    <div class="col-lg-7">
+        <div class="glass-card p-4">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-folder-fill text-warning"></i> Categories</div>
+                <a href="{% url 'category_list' %}" class="btn-glass fs-12 py-1 px-3">Manage</a>
+            </div>
+            {% if category_stats %}
+            {% for cat in category_stats %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fs-13 fw-500 text-light">
+                        <span class="category-dot" data-bg="{{ cat.color }}"></span>
+                        {{ cat.name }}
+                    </span>
+                    <span class="fs-12 text-muted">{{ cat.task_count }} tasks</span>
+                </div>
+                <div class="progress-glass">
+                    <div class="progress-bar" data-progress="50" data-bg="{{ cat.color }}"></div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-folder-plus fs-32 opacity-50"></i>
+                <p class="mt-2 mb-0 fs-13">No categories yet. <a href="{% url 'category_create' %}" class="text-primary">Create one →</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ══ Recent & Today Tasks ══ -->
+<div class="row g-3">
+    <!-- Recent Tasks -->
+    <div class="col-lg-7">
+        <div class="glass-card p-4">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-clock-history text-primary"></i> Recent Tasks</div>
+                <a href="{% url 'task_list' %}" class="btn-glass fs-12 py-1 px-3">View All</a>
+            </div>
+            {% if recent_tasks %}
+            {% for task in recent_tasks %}
+            <div class="d-flex align-items-center gap-3 py-3 border-bottom-subtle">
+                <span class="priority-indicator {{ task.priority }}"></span>
+                <div class="flex-grow-1 min-width-0">
+                    <a href="{% url 'task_detail' task.pk %}" class="text-light text-decoration-none fs-14 fw-500">{{ task.title|truncatechars:40 }}</a>
+                    <div class="fs-12 text-muted">
+                        {% if task.category %}<span class="category-dot" data-bg="{{ task.category.color }}"></span>{{ task.category.name }} · {% endif %}
+                        {{ task.created_at|timesince }} ago
+                    </div>
+                </div>
+                <span class="badge-status badge-{{ task.status }}">{{ task.get_status_display }}</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state py-5 text-center">
+                <div class="empty-icon">📋</div>
+                <p class="text-muted fs-14">No tasks yet. <a href="{% url 'task_create' %}" class="text-primary">Create your first task!</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Today & Overdue -->
+    <div class="col-lg-5">
+        <!-- Today's Tasks -->
+        <div class="glass-card p-4 mb-3">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-sun-fill text-warning"></i> Today</div>
+                <a href="{% url 'today_tasks' %}" class="btn-glass fs-12 py-1 px-3">All</a>
+            </div>
+            {% if todays_task_list %}
+            {% for task in todays_task_list %}
+            <div class="d-flex align-items-center gap-2 py-2 border-bottom-subtle">
+                <button class="action-btn {% if task.status == 'completed' %}success active{% endif %}"
+                        data-action="toggle-status" data-task-id="{{ task.pk }}" title="Toggle Complete">
+                    <i class="bi {% if task.status == 'completed' %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i>
+                </button>
+                <span class="fs-13 text-light {% if task.status == 'completed' %}text-decoration-line-through opacity-60{% endif %}">{{ task.title|truncatechars:30 }}</span>
+                <span class="badge-priority badge-{{ task.priority }} ms-auto fs-10">{{ task.get_priority_display }}</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p class="text-muted fs-13 text-center py-3 mb-0">🎉 No tasks due today!</p>
+            {% endif %}
+        </div>
+
+        <!-- Overdue Tasks -->
+        {% if overdue_tasks %}
+        <div class="glass-card p-4">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-exclamation-triangle-fill text-danger"></i> Overdue</div>
+                <a href="{% url 'overdue_tasks' %}" class="btn-glass fs-12 py-1 px-3">All</a>
+            </div>
+            {% for task in overdue_tasks %}
+            <div class="d-flex align-items-center gap-2 py-2 border-bottom-subtle">
+                <i class="bi bi-exclamation-circle-fill overdue-pulse"></i>
+                <a href="{% url 'task_detail' task.pk %}" class="fs-13 text-light text-decoration-none flex-grow-1">{{ task.title|truncatechars:28 }}</a>
+                <span class="fs-11 text-danger">{{ task.due_date|timesince }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Chart Data Scripts -->
+<script id="pie-data" type="application/json">{{ pie_data|safe }}</script>
+<script id="bar-data" type="application/json">{{ bar_data|safe }}</script>
+<script id="line-data" type="application/json">{{ line_data|safe }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Chart.js Global Defaults ──────────────────────────────────────
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.font.family = "'Poppins', sans-serif";
+Chart.defaults.font.size = 12;
+
+const pieData   = JSON.parse(document.getElementById('pie-data').textContent || '{}');
+const barData   = JSON.parse(document.getElementById('bar-data').textContent || '{}');
+const lineData  = JSON.parse(document.getElementById('line-data').textContent || '{}');
+
+// ── Pie Chart ─────────────────────────────────────────────────────
+if (document.getElementById('pieChart')) {
+    new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: pieData.labels || [],
+            datasets: [{
+                data: pieData.data || [],
+                backgroundColor: pieData.colors || [],
+                borderColor: 'rgba(255,255,255,0.05)',
+                borderWidth: 2,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.label}: ${ctx.raw} tasks`
+                    }
+                }
+            },
+            cutout: '65%',
+        }
+    });
+}
+
+// ── Bar Chart ─────────────────────────────────────────────────────
+if (document.getElementById('barChart')) {
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels: barData.labels || [],
+            datasets: [{
+                label: 'Tasks',
+                data: barData.data || [],
+                backgroundColor: barData.colors || [],
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 },
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ── Line Chart ────────────────────────────────────────────────────
+if (document.getElementById('lineChart')) {
+    new Chart(document.getElementById('lineChart'), {
+        type: 'line',
+        data: {
+            labels: lineData.labels || [],
+            datasets: [
+                {
+                    label: 'Created',
+                    data: lineData.created || [],
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99,102,241,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#6366f1',
+                },
+                {
+                    label: 'Completed',
+                    data: lineData.completed || [],
+                    borderColor: '#22c55e',
+                    backgroundColor: 'rgba(34,197,94,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#22c55e',
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'top', labels: { usePointStyle: true, padding: 16 } },
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 },
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

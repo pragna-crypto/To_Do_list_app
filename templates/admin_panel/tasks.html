@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}All Tasks — Admin{% endblock %}
+
+{% block content %}
+<!-- ══ Header ══ -->
+<div class="page-header fade-in">
+    <div>
+        <h1 class="page-header-title" style="color:#f87171;">
+            <i class="bi bi-list-task me-2"></i>All Tasks
+        </h1>
+        <p class="page-header-subtitle">{{ total_count }} task{{ total_count|pluralize }} across all users</p>
+    </div>
+    <a href="{% url 'admin_panel' %}" class="btn-glass">
+        <i class="bi bi-arrow-left"></i> Admin Overview
+    </a>
+</div>
+
+<!-- ══ Filters ══ -->
+<div class="glass-card p-3 mb-4 fade-in-up">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-12 col-md-4">
+            <div style="position:relative;">
+                <i class="bi bi-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:14px;"></i>
+                <input type="text" name="q" value="{{ query }}" placeholder="Search tasks…"
+                    class="form-control" style="padding-left:36px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);border-radius:10px;">
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="status" class="form-select" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);border-radius:10px;">
+                <option value="">All Status</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="priority" class="form-select" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);border-radius:10px;">
+                <option value="">All Priority</option>
+                <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+                <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="user" class="form-select" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);border-radius:10px;">
+                <option value="">All Users</option>
+                {% for u in all_users %}
+                <option value="{{ u.pk }}" {% if user_filter == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.username }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-3 col-md-1">
+            <button type="submit" class="btn-gradient w-100"><i class="bi bi-funnel-fill"></i></button>
+        </div>
+        <div class="col-3 col-md-1">
+            <a href="{% url 'admin_tasks' %}" class="btn-glass w-100"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- ══ Tasks Table ══ -->
+<div class="glass-card p-0 overflow-hidden fade-in-up">
+    <div class="table-responsive">
+        <table class="table table-borderless mb-0" style="font-size:13px;">
+            <thead style="background:rgba(255,255,255,0.04);border-bottom:1px solid var(--border);">
+                <tr style="color:var(--text-muted);">
+                    <th class="px-4 py-3">Task</th>
+                    <th class="px-3 py-3">User</th>
+                    <th class="px-3 py-3">Category</th>
+                    <th class="px-3 py-3 text-center">Priority</th>
+                    <th class="px-3 py-3 text-center">Status</th>
+                    <th class="px-3 py-3">Due Date</th>
+                    <th class="px-3 py-3">Created</th>
+                    <th class="px-3 py-3 text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for task in page_obj %}
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04);transition:background 0.2s;"
+                onmouseover="this.style.background='rgba(255,255,255,0.03)'"
+                onmouseout="this.style.background='transparent'">
+                <td class="px-4 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="priority-indicator {{ task.priority }}"></span>
+                        <div>
+                            <div class="fw-600 text-light" style="font-size:13px;">{{ task.title|truncatechars:38 }}</div>
+                            {% if task.is_archived %}
+                            <span style="font-size:10px;background:rgba(100,116,139,0.2);color:#64748b;padding:1px 5px;border-radius:4px;">Archived</span>
+                            {% endif %}
+                            {% if task.is_favourite %}
+                            <span style="font-size:10px;color:#f59e0b;" title="Favourite"><i class="bi bi-star-fill"></i></span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+                <td class="px-3 py-3">
+                    <a href="{% url 'admin_user_detail' task.user.pk %}" class="text-decoration-none" style="color:#818cf8;font-weight:600;font-size:12px;">
+                        @{{ task.user.username }}
+                    </a>
+                </td>
+                <td class="px-3 py-3">
+                    {% if task.category %}
+                    <span style="font-size:11px;background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:8px;color:var(--text-muted);">{{ task.category.name }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                <td class="px-3 py-3 text-center">
+                    <span class="badge-priority badge-{{ task.priority }}" style="font-size:10px;">{{ task.get_priority_display }}</span>
+                </td>
+                <td class="px-3 py-3 text-center">
+                    <span class="badge-status badge-{{ task.status }}" style="font-size:10px;">{{ task.get_status_display }}</span>
+                </td>
+                <td class="px-3 py-3 text-muted" style="font-size:12px;">
+                    {% if task.due_date %}
+                        {% if task.is_overdue %}<span style="color:#f87171;">{{ task.due_date|date:"M d, Y" }}</span>
+                        {% else %}{{ task.due_date|date:"M d, Y" }}{% endif %}
+                    {% else %}—{% endif %}
+                </td>
+                <td class="px-3 py-3 text-muted" style="font-size:12px;">{{ task.created_at|date:"M d, Y" }}</td>
+                <td class="px-3 py-3 text-center">
+                    <form method="post" action="{% url 'admin_delete_task' task.pk %}" style="display:inline;"
+                        onsubmit="return confirm('Delete task: {{ task.title|escapejs }}? This cannot be undone.')">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-glass p-1 px-2" title="Delete Task" style="font-size:11px;color:#ef4444;">
+                            <i class="bi bi-trash3-fill"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox" style="font-size:3rem;opacity:0.3;display:block;margin-bottom:12px;"></i>
+                    No tasks found matching your filters.
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="mt-4 d-flex justify-content-center gap-1">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ status_filter }}&priority={{ priority_filter }}&user={{ user_filter }}" class="btn-glass px-3 py-2" style="font-size:13px;">‹</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+        <span class="btn-gradient px-3 py-2" style="font-size:13px;">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <a href="?page={{ num }}&q={{ query }}&status={{ status_filter }}&priority={{ priority_filter }}&user={{ user_filter }}" class="btn-glass px-3 py-2" style="font-size:13px;">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ status_filter }}&priority={{ priority_filter }}&user={{ user_filter }}" class="btn-glass px-3 py-2" style="font-size:13px;">›</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

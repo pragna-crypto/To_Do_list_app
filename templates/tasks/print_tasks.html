@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Task List — Smart Task Manager</title>
+<style>
+    body { font-family: 'Poppins', Arial, sans-serif; color: #1e293b; margin: 0; padding: 20px; }
+    h1 { font-size: 24px; font-weight: 700; color: #6366f1; margin-bottom: 4px; }
+    .meta { font-size: 12px; color: #64748b; margin-bottom: 24px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #6366f1; color: white; padding: 10px 12px; text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .badge { padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .high { background: #fee2e2; color: #dc2626; }
+    .medium { background: #fef9c3; color: #ca8a04; }
+    .low { background: #dcfce7; color: #16a34a; }
+    .completed { background: #dcfce7; color: #16a34a; }
+    .pending { background: #fef9c3; color: #ca8a04; }
+    .in_progress { background: #cffafe; color: #0891b2; }
+    @media print { body { padding: 10px; } }
+</style>
+</head>
+<body>
+<h1>⚡ Smart Task Manager</h1>
+<div class="meta">
+    Exported by: <strong>{{ user.get_full_name|default:user.username }}</strong> &nbsp;·&nbsp;
+    Date: <strong>{{ now|date:"d M Y, H:i" }}</strong> &nbsp;·&nbsp;
+    Total Tasks: <strong>{{ tasks.count }}</strong>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Category</th>
+            <th>Due Date</th>
+            <th>Tags</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for task in tasks %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            <td><strong>{{ task.title }}</strong>{% if task.description %}<br><small style="color:#64748b;">{{ task.description|truncatechars:60 }}</small>{% endif %}</td>
+            <td><span class="badge {{ task.priority }}">{{ task.get_priority_display }}</span></td>
+            <td><span class="badge {{ task.status }}">{{ task.get_status_display }}</span></td>
+            <td>{% if task.category %}{{ task.category.name }}{% else %}—{% endif %}</td>
+            <td>{% if task.due_date %}{{ task.due_date|date:"d M Y" }}{% else %}—{% endif %}</td>
+            <td>{{ task.tags|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>window.onload = function() { window.print(); }</script>
+</body>
+</html>

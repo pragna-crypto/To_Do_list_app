@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<!-- ══ Page Header ══ -->
+<div class="page-header fade-in">
+    <div>
+        <h1 class="page-header-title">
+            {% if list_type == 'favourite' %}⭐ Favourite Tasks
+            {% elif list_type == 'archived' %}📦 Archived Tasks
+            {% elif list_type == 'today' %}☀️ Today's Tasks
+            {% elif list_type == 'overdue' %}🔴 Overdue Tasks
+            {% else %}📋 All Tasks{% endif %}
+        </h1>
+        <p class="page-header-subtitle">
+            {% if total_count %}{{ total_count }} task{{ total_count|pluralize }} found{% else %}Your task list{% endif %}
+        </p>
+    </div>
+    {% if not list_type %}
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'print_tasks' %}" class="btn-glass" target="_blank">
+            <i class="bi bi-printer-fill"></i> Print
+        </a>
+        <a href="{% url 'export_csv' %}" class="btn-glass">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+        <a href="{% url 'task_create' %}" class="btn-gradient">
+            <i class="bi bi-plus-lg"></i> New Task
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if not list_type %}
+<!-- ══ Search & Filter Bar ══ -->
+<div class="glass-card p-3 mb-4 fade-in">
+    <form method="get" id="filterForm">
+        <div class="row g-2 align-items-center">
+            <!-- Search -->
+            <div class="col-12 col-md-4">
+                <div class="search-container">
+                    <i class="bi bi-search search-icon"></i>
+                    {{ form.query }}
+                </div>
+            </div>
+            <!-- Priority -->
+            <div class="col-6 col-md-2">{{ form.priority }}</div>
+            <!-- Status -->
+            <div class="col-6 col-md-2">{{ form.status }}</div>
+            <!-- Category -->
+            <div class="col-6 col-md-2">{{ form.category }}</div>
+            <!-- Sort -->
+            <div class="col-6 col-md-2">{{ form.sort }}</div>
+        </div>
+        <div class="d-flex gap-2 mt-2">
+            <button type="submit" class="btn-gradient py-2 px-3 fs-13">
+                <i class="bi bi-funnel-fill"></i> Apply Filters
+            </button>
+            <a href="{% url 'task_list' %}" class="btn-glass py-2 px-3 fs-13">
+                <i class="bi bi-x-lg"></i> Clear
+            </a>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- ══ Task Grid ══ -->
+{% if tasks %}
+<div class="row g-3">
+    {% for task in tasks %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="glass-card task-card priority-{{ task.priority }} {% if task.status == 'completed' %}status-completed{% endif %}"
+             data-card-id="{{ task.pk }}">
+
+            <!-- Card Header -->
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="badge-priority badge-{{ task.priority }}">
+                        <span class="priority-indicator {{ task.priority }}"></span>
+                        {{ task.get_priority_display }}
+                    </span>
+                    <span class="badge-status badge-{{ task.status }} status-badge" data-task-id="{{ task.pk }}">
+                        {{ task.get_status_display }}
+                    </span>
+                </div>
+                <!-- Favourite star -->
+                <button class="action-btn {% if task.is_favourite %}active{% endif %}"
+                        data-action="toggle-favourite" data-task-id="{{ task.pk }}" title="Favourite">
+                    <i class="bi {% if task.is_favourite %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                </button>
+            </div>
+
+            <!-- Title -->
+            <h3 class="task-card-title">
+                <a href="{% url 'task_detail' task.pk %}" class="text-light text-decoration-none">
+                    {{ task.title }}
+                </a>
+            </h3>
+
+            <!-- Description -->
+            {% if task.description %}
+            <p class="task-card-desc">{{ task.description }}</p>
+            {% endif %}
+
+            <!-- Category -->
+            {% if task.category %}
+            <div class="mb-2">
+                <span class="category-dot" data-bg="{{ task.category.color }}"></span>
+                <span class="fs-12 text-muted">{{ task.category.name }}</span>
+            </div>
+            {% endif %}
+
+            <!-- Tags -->
+            {% if task.tag_list %}
+            <div class="mb-2">
+                {% for tag in task.tag_list %}
+                <span class="tag">#{{ tag }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Due Date / Countdown -->
+            {% if task.due_date %}
+            <div class="mb-3">
+                {% if task.status != 'completed' %}
+                <span data-due-date="{{ task.due_date|date:'c' }}"></span>
+                {% else %}
+                <span class="fs-12 text-muted">
+                    <i class="bi bi-calendar3"></i> Due: {{ task.due_date|date:"d M Y" }}
+                </span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Progress Bar -->
+            <div class="progress-glass mb-3">
+                <div class="progress-bar task-progress" data-task-id="{{ task.pk }}" data-progress="{{ task.completion_percentage }}"></div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="task-actions">
+                    <!-- Toggle Complete -->
+                    <button class="action-btn success" data-action="toggle-status" data-task-id="{{ task.pk }}"
+                            title="{% if task.status == 'completed' %}Mark Pending{% else %}Mark Complete{% endif %}">
+                        <i class="bi {% if task.status == 'completed' %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i>
+                    </button>
+                    <!-- Edit -->
+                    <a href="{% url 'task_edit' task.pk %}" class="action-btn" title="Edit">
+                        <i class="bi bi-pencil-fill"></i>
+                    </a>
+                    {% if list_type == 'archived' %}
+                    <!-- Restore -->
+                    <button class="action-btn" data-action="restore" data-task-id="{{ task.pk }}" title="Restore">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                    {% else %}
+                    <!-- Archive -->
+                    <button class="action-btn" data-action="archive" data-task-id="{{ task.pk }}" title="Archive">
+                        <i class="bi bi-archive-fill"></i>
+                    </button>
+                    {% endif %}
+                    <!-- Delete -->
+                    <a href="{% url 'task_delete' task.pk %}" class="action-btn danger" title="Delete">
+                        <i class="bi bi-trash-fill"></i>
+                    </a>
+                </div>
+                <!-- Created -->
+                <span class="fs-11 text-muted">{{ task.created_at|timesince }} ago</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ══ Pagination ══ -->
+{% if page_obj.has_other_pages %}
+<nav class="d-flex justify-content-center mt-4">
+    <ul class="pagination">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.query %}&query={{ request.GET.query }}{% endif %}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+        </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.query %}&query={{ request.GET.query }}{% endif %}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<!-- ══ Empty State ══ -->
+<div class="glass-card fade-in">
+    <div class="empty-state">
+        <div class="empty-icon">
+            {% if list_type == 'favourite' %}⭐
+            {% elif list_type == 'archived' %}📦
+            {% elif list_type == 'overdue' %}✅
+            {% else %}📋{% endif %}
+        </div>
+        <h4>
+            {% if list_type == 'favourite' %}No favourite tasks yet
+            {% elif list_type == 'archived' %}No archived tasks
+            {% elif list_type == 'overdue' %}You're all caught up!
+            {% elif query %}No tasks match "{{ query }}"
+            {% else %}No tasks yet{% endif %}
+        </h4>
+        <p>
+            {% if list_type == 'overdue' %}Great job keeping up with your deadlines!
+            {% elif query %}Try adjusting your search or filters.
+            {% else %}Start by creating your first task.{% endif %}
+        </p>
+        {% if not list_type or list_type == 'today' %}
+        <a href="{% url 'task_create' %}" class="btn-gradient">
+            <i class="bi bi-plus-lg"></i> Create Task
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

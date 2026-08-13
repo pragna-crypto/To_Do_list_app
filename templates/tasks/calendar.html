@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Calendar View{% endblock %}
+
+{% block extra_css %}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet' />
+{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div>
+        <h1 class="page-header-title">📅 Calendar View</h1>
+        <p class="page-header-subtitle">Visualize your tasks on a calendar</p>
+    </div>
+    <a href="{% url 'task_create' %}" class="btn-gradient">
+        <i class="bi bi-plus-lg"></i> New Task
+    </a>
+</div>
+
+<div class="glass-card p-4 fade-in">
+    <div id="calendar"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,listWeek'
+        },
+        themeSystem: 'standard',
+        events: function(info, successCallback, failureCallback) {
+            fetch('/calendar/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(data => successCallback(data))
+            .catch(() => failureCallback());
+        },
+        eventClick: function(info) {
+            window.location.href = info.event.url;
+            info.jsEvent.preventDefault();
+        },
+        eventDidMount: function(info) {
+            info.el.title = info.event.extendedProps.status + ' · ' + info.event.extendedProps.priority + ' priority';
+        },
+        height: 'auto',
+    });
+    calendar.render();
+});
+</script>
+{% endblock %}

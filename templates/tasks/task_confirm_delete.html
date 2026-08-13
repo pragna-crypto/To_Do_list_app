@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Delete Task{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-12 col-md-6 col-lg-5">
+        <div class="glass-card p-5 text-center">
+            <div style="font-size:56px;margin-bottom:16px;">🗑️</div>
+            <h2 style="font-size:22px;font-weight:700;color:var(--text-light);margin-bottom:8px;">Delete Task?</h2>
+            <p style="color:var(--text-muted);font-size:14px;margin-bottom:4px;">You are about to permanently delete:</p>
+            <p style="color:var(--danger);font-weight:600;font-size:16px;margin-bottom:24px;">"{{ task.title }}"</p>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:28px;">This action cannot be undone.</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="d-flex gap-3 justify-content-center">
+                    <button type="submit" class="btn-gradient" style="background:var(--gradient-danger);box-shadow:0 4px 15px rgba(239,68,68,0.4);">
+                        <i class="bi bi-trash-fill"></i> Yes, Delete
+                    </button>
+                    <a href="{% url 'task_detail' task.pk %}" class="btn-glass">
+                        <i class="bi bi-arrow-left"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

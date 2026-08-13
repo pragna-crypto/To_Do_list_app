@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account — Smart Task Manager</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+</div>
+
+<div class="toast-container" id="toastContainer">
+    {% for message in messages %}
+    <div class="toast-item {{ message.tags }} auto-dismiss">
+        <i class="bi bi-info-circle-fill"></i>
+        <span>{{ message|safe }}</span>
+        <i class="bi bi-x toast-close" onclick="this.closest('.toast-item').remove()"></i>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="auth-wrapper" style="padding:40px 20px;">
+    <div class="auth-card" style="max-width:520px;">
+        <div class="auth-logo">
+            <div class="logo-icon">⚡</div>
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Start managing your tasks today</p>
+        </div>
+
+        <form method="post" data-loading>
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-6">
+                    <label class="form-label">First Name *</label>
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}<div style="font-size:12px;color:var(--danger);">{{ form.first_name.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-6">
+                    <label class="form-label">Last Name</label>
+                    {{ form.last_name }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Username *</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div style="font-size:12px;color:var(--danger);">{{ form.username.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Email Address *</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<div style="font-size:12px;color:var(--danger);">{{ form.email.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Password *</label>
+                    {{ form.password1 }}
+                    {% if form.password1.errors %}<div style="font-size:12px;color:var(--danger);">{{ form.password1.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Confirm Password *</label>
+                    {{ form.password2 }}
+                    {% if form.password2.errors %}<div style="font-size:12px;color:var(--danger);">{{ form.password2.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <!-- Password strength bar -->
+            <div id="pwStrengthBar" class="mt-2" style="display:none;">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Password Strength</div>
+                <div class="progress-glass">
+                    <div class="progress-bar" id="strengthFill" style="width:0%;transition:width 0.3s;"></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-gradient w-100 mt-4" style="justify-content:center;padding:14px;font-size:15px;">
+                <i class="bi bi-person-plus-fill"></i> Create Account
+            </button>
+        </form>
+
+        <div class="divider">or</div>
+
+        <p style="text-align:center;font-size:14px;color:var(--text-muted);">
+            Already have an account?
+            <a href="{% url 'login' %}" style="color:var(--primary);font-weight:600;text-decoration:none;">Sign In →</a>
+        </p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script>
+// Password strength indicator
+const pw = document.querySelector('[name="password1"]');
+const bar = document.getElementById('strengthFill');
+const barWrap = document.getElementById('pwStrengthBar');
+
+if (pw && bar) {
+    pw.addEventListener('input', () => {
+        const val = pw.value;
+        barWrap.style.display = val ? 'block' : 'none';
+        let strength = 0;
+        if (val.length >= 8) strength += 25;
+        if (/[A-Z]/.test(val)) strength += 25;
+        if (/[0-9]/.test(val)) strength += 25;
+        if (/[^A-Za-z0-9]/.test(val)) strength += 25;
+        bar.style.width = strength + '%';
+        bar.style.background = strength < 50 ? 'var(--danger)' : strength < 75 ? 'var(--warning)' : 'var(--success)';
+    });
+}
+</script>
+</body>
+</html>
